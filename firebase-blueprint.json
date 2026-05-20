@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "A news article story",
+      "type": "object",
+      "properties": {
+        "headline": { "type": "string", "description": "The main title of the article" },
+        "summary": { "type": "string", "description": "A short 2-3 line summary" },
+        "content": { "type": "string", "description": "Full article content in markdown" },
+        "category": { "type": "string", "description": "Article category slug" },
+        "authorId": { "type": "string", "description": "UID of the author" },
+        "authorName": { "type": "string", "description": "Display name of the author" },
+        "imageUrl": { "type": "string", "description": "Hero image URL" },
+        "videoUrl": { "type": "string", "description": "Optional video reel URL", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["draft", "published", "scheduled"] },
+        "readTime": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" }
+      },
+      "required": ["headline", "summary", "content", "category", "authorId", "status"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A user comment on an article",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["articleId", "userId", "userName", "content"]
+    },
+    "NewsNotification": {
+      "title": "NewsNotification",
+      "description": "User interaction notification for admins",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["like", "comment"] },
+        "articleId": { "type": "string" },
+        "articleHeadline": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" }
+      },
+      "required": ["type", "articleId", "articleHeadline", "userId", "userName", "read"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account information and roles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "editor", "publisher"] },
+        "bio": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Article category definition",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "count": { "type": "number" }
+      },
+      "required": ["name", "slug"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global site configuration settings",
+      "type": "object",
+      "properties": {
+        "aboutText": { "type": "string" },
+        "contactInfo": {
+          "type": "object",
+          "properties": {
+            "email": { "type": "string" },
+            "phone": { "type": "string" },
+            "address": { "type": "string" }
+          }
+        },
+        "socialLinks": {
+          "type": "object",
+          "properties": {
+            "twitter": { "type": "string" },
+            "facebook": { "type": "string" },
+            "instagram": { "type": "string" },
+            "linkedin": { "type": "string" },
+            "youtube": { "type": "string" }
+          }
+        },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "founder": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "role": { "type": "string" },
+            "bio": { "type": "string" },
+            "imageUrl": { "type": "string" }
+          }
+        },
+        "editor": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "role": { "type": "string" },
+            "bio": { "type": "string" },
+            "imageUrl": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/configs/{configId}": {
+      "schema": "SiteConfig",
+      "description": "Global site configuration documents"
+    },
+    "/articles/{articleId}": {
+      "schema": "Article",
+      "description": "Collection of all news stories"
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles and roles"
+    },
+    "/admins/{userId}": {
+      "schema": { "type": "object", "properties": { "uid": { "type": "string" } } },
+      "description": "Index of admin users for security rules"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Available news categories"
+    },
+    "/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on news articles"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "NewsNotification",
+      "description": "User interaction notifications for admins"
+    }
+  }
+}

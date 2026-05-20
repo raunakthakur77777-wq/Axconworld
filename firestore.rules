@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isEmailVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isAdmin() { 
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        request.auth.token.email == 'raunakthakur77777@gmail.com'
+      );
+    }
+    
+    function getUserRole() {
+      return isSignedIn() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : null;
+    }
+
+    // --- Collections ---
+
+    // Users & Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == userId && 
+                    (incoming().role == 'publisher' || request.auth.token.email == 'raunakthakur77777@gmail.com');
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Site configuration
+    match /configs/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Articles
+    match /articles/{articleId} {
+      function isValidArticle(data) {
+        return data.headline is string && data.headline.size() > 0 && data.headline.size() <= 200 &&
+               data.summary is string && data.summary.size() > 0 && data.summary.size() <= 500 &&
+               data.status in ['draft', 'published', 'scheduled'] &&
+               data.authorId == request.auth.uid &&
+               data.category is string;
+      }
+
+      allow get: if existing().status == 'published' || 
+                   (isSignedIn() && (request.auth.uid == existing().authorId || isAdmin()));
+      
+      allow list: if isAdmin() || (isSignedIn() && (resource.data.authorId == request.auth.uid || resource.data.status == 'published')) || (!isSignedIn() && resource.data.status == 'published');
+
+      allow create: if isSignedIn() && isValidArticle(incoming()) && 
+                      (getUserRole() in ['publisher', 'editor', 'admin']) &&
+                      incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() && (
+        (isValidArticle(incoming()) && (
+          // Author can update their own draft/article
+          (existing().authorId == request.auth.uid && incoming().authorId == existing().authorId) ||
+          // Editor/Admin can update anything
+          (isAdmin() || getUserRole() == 'editor')
+        ) && incoming().updatedAt == request.time) ||
+        // Action: Increment Interactions
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount']) || 
+         incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount']))
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Comments
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && 
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow read, update, delete: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && 
+                    incoming().createdAt == request.time &&
+                    incoming().read == false;
+    }
+  }
+}

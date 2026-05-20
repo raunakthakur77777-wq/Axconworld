@@ -1,0 +1,6 @@
+{
+  "name": "Axcon World News",
+  "description": "A modern, high-impact news platform featuring reels-style vertical news feeds, bold red/black branding, and a comprehensive editor dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
